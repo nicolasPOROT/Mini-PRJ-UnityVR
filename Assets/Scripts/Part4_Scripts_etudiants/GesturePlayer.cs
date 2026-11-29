@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 // Rejoue un geste enregistré sur l'avatar fantôme, superposé au joueur et mis à sa taille.
 // Option : mesure l'écart entre les mains du joueur et celles du ghost, et estompe le ghost au fil des réussites.
@@ -42,8 +43,11 @@ public class GesturePlayer : MonoBehaviour
     [SerializeField] float lastMeanError;
 
     GestureGhost ghost;
+    readonly InputAction slowReplay = new InputAction(binding: "<XRController>{LeftHand}/primaryButton");
+    readonly InputAction normalReplay = new InputAction(binding: "<XRController>{RightHand}/primaryButton");
     Animator ghostAnimator;
     bool playing;
+    GestureClip playbackClip;
     float time;                    // temps du geste (s)
     float scale;                   // hauteur des yeux du joueur / hauteur des yeux enregistrée
     Vector3 anchorOrigin;          // repère d'ancrage : au sol sous la tête du joueur…
@@ -54,6 +58,26 @@ public class GesturePlayer : MonoBehaviour
     public GestureClip Clip { get => clip; set => clip = value; }
     public bool IsPlaying => playing;
 
+    void OnEnable()
+    {
+        slowReplay.Enable();
+        normalReplay.Enable();
+    }
+
+    void OnDisable()
+    {
+        slowReplay.Disable();
+        normalReplay.Disable();
+        playing = false;
+        if (ghost != null) ghost.SetGhostVisibility(0f);
+    }
+
+    void OnDestroy()
+    {
+        slowReplay.Dispose();
+        normalReplay.Dispose();
+    }
+
     void Awake()
     {
         ghost = GetComponent<GestureGhost>();
@@ -63,7 +87,8 @@ public class GesturePlayer : MonoBehaviour
     [ContextMenu("Jouer le geste")]
     public void Play()
     {
-        if (clip == null || clip.frames.Count < 2)
+        if (!Application.isPlaying || !isActiveAndEnabled) return;
+        if (clip == null || clip.frames.Count < 2 || clip.eyeHeight <= 0.01f)
         {
             Debug.LogWarning("Aucun geste à rejouer : enregistrez-en un ou assignez un GestureClip.");
             return;
@@ -71,22 +96,34 @@ public class GesturePlayer : MonoBehaviour
         anchorOrigin = playerHead.position;
         anchorOrigin.y = floor.position.y;
         anchorRotation = Quaternion.Euler(0f, AvatarBodyDriver.HeadYaw(playerHead), 0f);
-        scale = (playerHead.position.y - floor.position.y) / clip.eyeHeight;
+        float eyeHeight = playerHead.position.y - floor.position.y;
+        if (eyeHeight <= 0.01f)
+        {
+            Debug.LogWarning("Lecture impossible : vérifiez la hauteur du casque et le sol du XR Origin.", this);
+            return;
+        }
+        playbackClip = clip;
+        scale = eyeHeight / playbackClip.eyeHeight;
         if (playerAvatar != null) transform.localScale = playerAvatar.localScale;
 
         time = 0f;
         errorSum = 0f;
         errorCount = 0;
         playing = true;
-        ApplyFrame(clip.Evaluate(0f));
+        ApplyFrame(playbackClip.Evaluate(0f));
     }
 
     void Update()
     {
+        if (slowReplay.WasPressedThisFrame() || normalReplay.WasPressedThisFrame())
+        {
+            speed = normalReplay.WasPressedThisFrame() ? 1f : 0.5f;
+            Play();
+        }
         if (!playing) return;
         time += Time.deltaTime * speed;
-        float duration = clip.Duration;
-        ApplyFrame(clip.Evaluate(time));
+        float duration = playbackClip.Duration;
+        ApplyFrame(playbackClip.Evaluate(time));
 
         // Fondu à l'apparition et à la disparition ; en option, plafonné par le niveau de guidage.
         float fade = Mathf.Min(1f, Mathf.Min(time, duration - time) / Mathf.Max(fadeTime, 0.01f));
@@ -119,9 +156,8 @@ public class GesturePlayer : MonoBehaviour
     // Pose du geste → pose dans le monde, ancrée sur le joueur et mise à son échelle.
     void Place(Transform proxy, GesturePose p)
     {
-        // TODO 2 : position = anchorOrigin + anchorRotation × (p.position × scale)
-        //          rotation = anchorRotation × p.rotation
-        proxy.SetPositionAndRotation(p.position, p.rotation);   // provisoire : sans ancrage ni échelle
+        proxy.SetPositionAndRotation(anchorOrigin + anchorRotation * (p.position * scale),
+                                     anchorRotation * p.rotation);
     }
 
     void Finish()

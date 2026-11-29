@@ -31,7 +31,7 @@ public class GestureRecorder : MonoBehaviour
     [ContextMenu("Enregistrer un geste")]
     public void StartRecording()
     {
-        if (!recording) StartCoroutine(Record());
+        if (Application.isPlaying && isActiveAndEnabled && !recording) StartCoroutine(Record());
     }
 
     IEnumerator Record()
@@ -40,11 +40,18 @@ public class GestureRecorder : MonoBehaviour
         Debug.Log($"Enregistrement dans {countdown:0} s, pendant {duration:0} s.");
         yield return new WaitForSeconds(countdown);
 
+        float eyeHeight = head.position.y - floor.position.y;
+        if (eyeHeight <= 0.01f)
+        {
+            recording = false;
+            Debug.LogWarning("Enregistrement annulé : la hauteur du casque au-dessus du sol est inconnue.", this);
+            yield break;
+        }
         GestureClip clip = ScriptableObject.CreateInstance<GestureClip>();
         frameOrigin = head.position;
         frameOrigin.y = floor.position.y;
         frameRotation = Quaternion.Euler(0f, AvatarBodyDriver.HeadYaw(head), 0f);
-        clip.eyeHeight = head.position.y - floor.position.y;
+        clip.eyeHeight = eyeHeight;
 
         float t = 0f;
         while (t <= duration)
@@ -72,10 +79,12 @@ public class GestureRecorder : MonoBehaviour
     // Pose dans le monde → pose dans le repère du geste.
     GesturePose ToGesture(Transform t)
     {
-        // TODO 1 : exprimer la pose de t dans le repère du geste (frameOrigin, frameRotation).
-        //   position = inverse(frameRotation) × (t.position − frameOrigin)
-        //   rotation = inverse(frameRotation) × t.rotation          (Quaternion.Inverse)
-        return new GesturePose { position = t.position, rotation = t.rotation };   // provisoire : pose monde
+        Quaternion inverse = Quaternion.Inverse(frameRotation);
+        return new GesturePose
+        {
+            position = inverse * (t.position - frameOrigin),
+            rotation = inverse * t.rotation
+        };
     }
 
     // Dans l'éditeur seulement : le geste devient un asset réutilisable après le Play mode.
