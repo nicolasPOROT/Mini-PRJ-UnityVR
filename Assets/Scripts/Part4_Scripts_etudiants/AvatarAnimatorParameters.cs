@@ -29,9 +29,8 @@ public class AvatarAnimatorParameters : MonoBehaviour
 
     void Update()
     {
-        // TODO 1 : envoyer à l'Animator la fermeture de chaque main, Closure(leftGrip) et Closure(rightGrip),
-        //   dans les paramètres GripLeftId et GripRightId, avec la surcharge amortie :
-        //   animator.SetFloat(id, valeur, dampTime, Time.deltaTime)
+        animator.SetFloat(GripLeftId, Closure(leftGrip), dampTime, Time.deltaTime);
+        animator.SetFloat(GripRightId, Closure(rightGrip), dampTime, Time.deltaTime);
     }
 
     float Closure(InputActionReference grip)
