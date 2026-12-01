@@ -23,6 +23,8 @@ public class AvatarBodyDriver : MonoBehaviour
     [Header("Calibration")]
     [Tooltip("Délai avant la calibration automatique (s). 0 : pas de calibration automatique.")]
     [SerializeField] float calibrationDelay = 5f;
+    [Tooltip("Ajuster l'échelle à la hauteur du casque pendant la calibration. Décochez pour conserver l'échelle de la scène.")]
+    [SerializeField] bool scaleToEyeHeight = true;
 
     Vector3 eyeLocal;       // yeux de l'avatar dans son propre repère, à l'échelle 1 (m)
     float avatarWristSpan;  // distance entre les poignets de l'avatar, à l'échelle 1 (m)
@@ -74,8 +76,9 @@ public class AvatarBodyDriver : MonoBehaviour
             Debug.LogWarning("Calibration impossible. Vérifiez le suivi et le sol puis relancez « Calibrer maintenant ».", this);
             return;
         }
-        float scale = userEyeHeight / eyeLocal.y;
-        transform.localScale = Vector3.one * scale; // PlayerAvatar est à la racine de la scène.
+        if (scaleToEyeHeight)
+            transform.localScale = Vector3.one * (userEyeHeight / eyeLocal.y);
+        float scale = transform.lossyScale.x;
 
         // Contrôle de cohérence : les bras ont-ils la bonne longueur à cette échelle ?
         float userSpan = Vector3.Distance(leftController.position, rightController.position);

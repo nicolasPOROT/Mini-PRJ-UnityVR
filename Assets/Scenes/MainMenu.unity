@@ -1058,15 +1058,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 7a08f1697f4217442b028a0dc3653bbb, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.5
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7a08f1697f4217442b028a0dc3653bbb, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.5
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7a08f1697f4217442b028a0dc3653bbb, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.5
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7a08f1697f4217442b028a0dc3653bbb, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1456,6 +1456,7 @@ MonoBehaviour:
   eyeOffsetFromHeadBone: {x: -0.00015520211, y: 0.049637437, z: 0.11306744}
   torso: {fileID: 0}
   calibrationDelay: 5
+  scaleToEyeHeight: 0
 --- !u!114 &1059392220
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1560,7 +1561,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   leftGrip: {fileID: 6558622148059887818, guid: 4144a405cb82629438d58ef374a56d12, type: 3}
   rightGrip: {fileID: -1758520528963094988, guid: 4144a405cb82629438d58ef374a56d12, type: 3}
-  minClosure: 0.5
+  minClosure: 0
   dampTime: 0.04
 --- !u!1 &1298217751
 GameObject:
