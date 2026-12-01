@@ -714,6 +714,9 @@ MonoBehaviour:
   sliceableLayer:
     serializedVersion: 2
     m_Bits: 64
+  piecePool: {fileID: 0}
+  dissolveMaterial: {fileID: 2100000, guid: 216f243f89da08443b6805854d58e717, type: 2}
+  dissolveStrategy: 0
 --- !u!1 &4826862536065942853
 GameObject:
   m_ObjectHideFlags: 0
@@ -856,6 +859,9 @@ MonoBehaviour:
   sliceableLayer:
     serializedVersion: 2
     m_Bits: 64
+  piecePool: {fileID: 0}
+  dissolveMaterial: {fileID: 2100000, guid: 216f243f89da08443b6805854d58e717, type: 2}
+  dissolveStrategy: 0
 --- !u!1 &6520952232229781775
 GameObject:
   m_ObjectHideFlags: 0

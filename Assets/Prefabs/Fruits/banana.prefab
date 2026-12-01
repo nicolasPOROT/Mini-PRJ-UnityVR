@@ -67,8 +67,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 8885836184462977346, guid: 09610e814b16d8b45870ef20d81cb6b2, type: 3}
-  - {fileID: -597521319923820054, guid: 09610e814b16d8b45870ef20d81cb6b2, type: 3}
+  - {fileID: 2100000, guid: 216f243f89da08443b6805854d58e717, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -153,14 +152,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   pcvrSliceEffect:
     m_AssetGUID: 3feb62d2399935142a62ddd260bb13c1
-    m_SubObjectName: ''
-    m_SubObjectType: ''
-    m_SubObjectGUID: ''
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_SubObjectGUID: 
     m_EditorAssetChanged: 0
   questSliceEffect:
     m_AssetGUID: 4194f05acd5106640aaaeafae837d5bf
-    m_SubObjectName: ''
-    m_SubObjectType: ''
-    m_SubObjectGUID: ''
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_SubObjectGUID: 
     m_EditorAssetChanged: 0
   sliceAudioClip: {fileID: 8300000, guid: ee0d623ff2c0f82418f3e8719c113775, type: 3}

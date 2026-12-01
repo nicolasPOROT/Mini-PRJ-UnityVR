@@ -9,6 +9,32 @@ public class SliceObject : MonoBehaviour
     public Material crossSectionMaterial;
     public float cutForce = 2000;
     public LayerMask sliceableLayer;
+    [SerializeField] private FruitPiecePool piecePool;
+    [SerializeField] private Material dissolveMaterial;
+    [SerializeField] private DissolvablePiece.Strategy dissolveStrategy = DissolvablePiece.Strategy.MaterialInstance;
+
+    private void Awake()
+    {
+        if (piecePool == null) piecePool = FindFirstObjectByType<FruitPiecePool>();
+        if (piecePool == null && dissolveMaterial != null)
+        {
+            GameObject poolObject = new GameObject("Fruit Piece Pool");
+            poolObject.SetActive(false);
+            piecePool = poolObject.AddComponent<FruitPiecePool>();
+            piecePool.Initialize(dissolveMaterial, dissolveStrategy);
+            poolObject.SetActive(true);
+        }
+        int bombLayer = LayerMask.NameToLayer("Bomb");
+        if (bombLayer >= 0)
+        {
+            sliceableLayer |= 1 << bombLayer;
+        }
+        else
+        {
+            Debug.LogWarning("The Bomb layer is missing; bombs cannot be sliced.", this);
+        }
+    }
+
     void FixedUpdate()
     {
         bool hasHit = Physics.Linecast(startSlicePoint.position, endSlicePoint.position, out RaycastHit hit, sliceableLayer);
@@ -29,10 +55,8 @@ public class SliceObject : MonoBehaviour
         if(hull != null)
         {
             GameObject upperHull = hull.CreateUpperHull(target, crossSectionMaterial);
-            SetupSlicedComponent(upperHull);
 
             GameObject lowerHull = hull.CreateLowerHull(target, crossSectionMaterial);
-            SetupSlicedComponent(lowerHull);
 
 
             // Slice logic
@@ -51,8 +75,18 @@ public class SliceObject : MonoBehaviour
             ProjectilePool.Return(target);
 
             // Destroy sliced parts after 2 sec
-            Destroy(upperHull, 2f);
-            Destroy(lowerHull, 2f);
+            if (piecePool != null)
+            {
+                piecePool.Show(upperHull, cutForce);
+                piecePool.Show(lowerHull, cutForce);
+            }
+            else
+            {
+                SetupSlicedComponent(upperHull);
+                SetupSlicedComponent(lowerHull);
+                Destroy(upperHull, 2f);
+                Destroy(lowerHull, 2f);
+            }
         }
     }
 
