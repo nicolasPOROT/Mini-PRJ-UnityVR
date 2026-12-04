@@ -1,7 +1,8 @@
 using System;
 using UnityEngine;
 
-[RequireComponent(typeof(MeshRenderer), typeof(MeshFilter), typeof(MeshCollider), typeof(Rigidbody))]
+[RequireComponent(typeof(MeshRenderer), typeof(MeshFilter), typeof(MeshCollider))]
+[RequireComponent(typeof(Rigidbody))]
 public class DissolvablePiece : MonoBehaviour
 {
     public enum Strategy { MaterialInstance, PropertyBlock }
