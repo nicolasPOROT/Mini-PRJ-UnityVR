@@ -56,11 +56,26 @@ public static class ProjectilePool
 
         if (!Active.Remove(instance)) return;
 
-        Pool pool = GetPool(pooled.Prefab);
+        if (!Pools.TryGetValue(pooled.Prefab, out Pool pool) || pool.Root == null)
+        {
+            instance.SetActive(false);
+            DestroyObject(instance);
+            return;
+        }
+
         ResetPhysics(instance);
         instance.SetActive(false);
         instance.transform.SetParent(pool.Root);
         pool.Inactive.Push(instance);
+    }
+
+    public static void ReturnAll()
+    {
+        var outstanding = new List<GameObject>(Active);
+        foreach (GameObject instance in outstanding)
+        {
+            Return(instance);
+        }
     }
 
     internal static void ForgetDestroyed(GameObject instance)
@@ -111,15 +126,15 @@ public static class ProjectilePool
 
     private static Pool GetPool(GameObject prefab)
     {
+        // The pool shares the gameplay scene's lifetime and its Addressables handles.
+        if (poolRoot == null)
+        {
+            Pools.Clear();
+            poolRoot = new GameObject("Projectile Pool").transform;
+        }
+
         if (!Pools.TryGetValue(prefab, out Pool pool))
         {
-            if (poolRoot == null)
-            {
-                GameObject root = new GameObject("Projectile Pool");
-                poolRoot = root.transform;
-                Object.DontDestroyOnLoad(root);
-            }
-
             GameObject rootObject = new GameObject(prefab.name + " Pool");
             rootObject.transform.SetParent(poolRoot);
             pool = new Pool { Root = rootObject.transform };
