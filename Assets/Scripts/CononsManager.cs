@@ -6,13 +6,38 @@ public class CononsManager : MonoBehaviour
     // Canons
     [SerializeField] private CanonShoot[] canons;
 
+    [Header("Projectile cleanup")]
+    [SerializeField] private Transform cleanupOrigin;
+    [SerializeField, Min(0.01f)] private float cleanupInterval = 0.3f;
+    [SerializeField] private float minHeightOffset = -3f;
+    [SerializeField, Min(0.1f)] private float maxHorizontalDistance = 12f;
+
+    private Coroutine cleanupRoutine;
+    private GameManager gameManager;
     private int difficulty = 0;
 
     private float timer;
     private float timeToShoot;
     
+    private void OnEnable()
+    {
+        Transform origin = cleanupOrigin != null ? cleanupOrigin : transform.root;
+        cleanupRoutine = StartCoroutine(ProjectilePool.CleanupLoop(
+            origin, cleanupInterval, minHeightOffset, maxHorizontalDistance));
+    }
+
+    private void OnDisable()
+    {
+        if (cleanupRoutine != null)
+        {
+            StopCoroutine(cleanupRoutine);
+            cleanupRoutine = null;
+        }
+    }
+
     void Start()
     {
+        gameManager = FindFirstObjectByType<GameManager>();
         if (DifficultyTransfert.Instance != null)
         {
             // Comme dans GameManager
@@ -33,6 +58,8 @@ public class CononsManager : MonoBehaviour
 
     private void Update()
     {
+        if (gameManager != null && !gameManager.IsPlaying) return;
+
         if (timer <= 0)
         {
             RandomCanonShoot();
@@ -61,6 +88,8 @@ public class CononsManager : MonoBehaviour
     private IEnumerator ShootWithDelay()
     {
         yield return new WaitForSeconds(0.5f);
+        if (gameManager != null && !gameManager.IsPlaying) yield break;
+
         canons[Random.Range(0, canons.Length)].Shoot();
     }
 }

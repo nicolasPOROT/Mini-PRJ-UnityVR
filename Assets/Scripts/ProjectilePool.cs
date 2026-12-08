@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,7 +12,18 @@ public static class ProjectilePool
     }
 
     private static readonly Dictionary<GameObject, Pool> Pools = new Dictionary<GameObject, Pool>();
+    private static readonly HashSet<GameObject> Active = new HashSet<GameObject>();
     private static Transform poolRoot;
+
+    public static int ActiveCount => Active.Count;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetPoolState()
+    {
+        Active.Clear();
+        Pools.Clear();
+        poolRoot = null;
+    }
 
     public static GameObject Get(GameObject prefab, Vector3 position, Quaternion rotation)
     {
@@ -29,6 +41,7 @@ public static class ProjectilePool
         instance.transform.SetParent(null);
         instance.transform.SetPositionAndRotation(position, rotation);
         ResetPhysics(instance);
+        Active.Add(instance);
         instance.SetActive(true);
         return instance;
     }
@@ -41,11 +54,59 @@ public static class ProjectilePool
             return;
         }
 
+        if (!Active.Remove(instance)) return;
+
         Pool pool = GetPool(pooled.Prefab);
         ResetPhysics(instance);
         instance.SetActive(false);
         instance.transform.SetParent(pool.Root);
         pool.Inactive.Push(instance);
+    }
+
+    internal static void ForgetDestroyed(GameObject instance)
+    {
+        Active.Remove(instance);
+    }
+
+    public static IEnumerator CleanupLoop(Transform origin, float interval, float minHeightOffset, float maxDistance)
+    {
+        var wait = new WaitForSeconds(interval);
+        var outside = new List<GameObject>();
+        float maxDistanceSquared = maxDistance * maxDistance;
+
+        while (true)
+        {
+            yield return wait;
+
+            Vector3 center = origin.position;
+            foreach (GameObject instance in Active)
+            {
+                if (instance == null) continue;
+
+                Vector3 offset = instance.transform.position - center;
+                float horizontalDistanceSquared = offset.x * offset.x + offset.z * offset.z;
+                if (offset.y < minHeightOffset || horizontalDistanceSquared > maxDistanceSquared)
+                {
+                    outside.Add(instance);
+                }
+            }
+
+            // Returning an object removes it from Active.
+            foreach (GameObject instance in outside)
+            {
+                if (instance == null || !Active.Contains(instance)) continue;
+
+                if (instance.TryGetComponent(out SliceableObject sliceable))
+                {
+                    sliceable.ResolveMiss();
+                }
+                else
+                {
+                    Return(instance);
+                }
+            }
+            outside.Clear();
+        }
     }
 
     private static Pool GetPool(GameObject prefab)
