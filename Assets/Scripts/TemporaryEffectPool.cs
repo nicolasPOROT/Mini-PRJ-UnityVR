@@ -23,14 +23,13 @@ public static class TemporaryEffectPool
     {
         public Vector3 Position;
         public Quaternion Rotation;
-        public float Lifetime;
     }
 
     private static readonly Dictionary<GameObject, Pool> Pools = new Dictionary<GameObject, Pool>();
     private static readonly Dictionary<string, LoadEntry> Loads = new Dictionary<string, LoadEntry>();
     private static Transform poolRoot;
 
-    public static void Play(AssetReferenceGameObject reference, Vector3 position, Quaternion rotation, float lifetime = 2f)
+    public static void Play(AssetReferenceGameObject reference, Vector3 position, Quaternion rotation)
     {
         if (reference == null || !reference.RuntimeKeyIsValid())
         {
@@ -38,8 +37,9 @@ public static class TemporaryEffectPool
             return;
         }
 
+        EnsurePoolRoot();
         string key = reference.AssetGUID;
-        PendingEffect request = new PendingEffect { Position = position, Rotation = rotation, Lifetime = lifetime };
+        PendingEffect request = new PendingEffect { Position = position, Rotation = rotation };
 
         if (!Loads.TryGetValue(key, out LoadEntry entry))
         {
@@ -47,7 +47,7 @@ public static class TemporaryEffectPool
             Loads.Add(key, entry);
             entry.Pending.Add(request);
             entry.Handle = Addressables.LoadAssetAsync<GameObject>(reference);
-            entry.Handle.Completed += operation => CompleteLoad(key, operation);
+            entry.Handle.Completed += operation => CompleteLoad(key, entry, operation);
             return;
         }
 
@@ -67,8 +67,6 @@ public static class TemporaryEffectPool
         if (!effect.activeSelf) return;
 
         Pool pool = GetPool(pooledEffect.Prefab);
-        foreach (ParticleSystem particles in effect.GetComponentsInChildren<ParticleSystem>(true))
-            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
         effect.SetActive(false);
         effect.transform.SetParent(pool.Root);
@@ -82,11 +80,12 @@ public static class TemporaryEffectPool
             if (entry.Handle.IsValid()) Addressables.Release(entry.Handle);
         }
         Loads.Clear();
+        Pools.Clear();
     }
 
-    private static void CompleteLoad(string key, AsyncOperationHandle<GameObject> operation)
+    private static void CompleteLoad(string key, LoadEntry expectedEntry, AsyncOperationHandle<GameObject> operation)
     {
-        if (!Loads.TryGetValue(key, out LoadEntry entry)) return;
+        if (!Loads.TryGetValue(key, out LoadEntry entry) || entry != expectedEntry) return;
         entry.Completed = true;
 
         if (operation.Status != AsyncOperationStatus.Succeeded || operation.Result == null)
@@ -107,21 +106,14 @@ public static class TemporaryEffectPool
         GameObject effect = pool.Inactive.Count > 0 ? pool.Inactive.Pop() : Create(prefab, pool);
         effect.transform.SetParent(null);
         effect.transform.SetPositionAndRotation(request.Position, request.Rotation);
-        effect.GetComponent<PooledEffect>().Begin(request.Lifetime);
         effect.SetActive(true);
-
-        foreach (ParticleSystem particles in effect.GetComponentsInChildren<ParticleSystem>(true))
-        {
-            particles.Clear(true);
-            particles.Play(true);
-        }
+        effect.GetComponent<PooledEffect>().Begin();
     }
 
     private static Pool GetPool(GameObject prefab)
     {
         if (!Pools.TryGetValue(prefab, out Pool pool))
         {
-            EnsurePoolRoot();
             GameObject rootObject = new GameObject(prefab.name + " Pool");
             rootObject.transform.SetParent(poolRoot);
             pool = new Pool { Root = rootObject.transform };
