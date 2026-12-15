@@ -1,65 +1,82 @@
-using TMPro;
+using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
-    // Iterables
+    private const float ComboWindow = 0.8f;
+    private const float FinalScoreDuration = 2f;
+
     public int lifes;
-    public int score = 0;
-
-    // UI updating
     public GameObject[] lifeUI;
-    public TextMeshProUGUI scoreUi;
-
-    // Combo logic
-    private float comboEndTime = 0.8f;
-    private float comboTimer;
-    private bool inCombo;
-    private int scoreToAdd;
-
-    // Difficulty ( 0 -> 4 )
     public int difficulty;
 
-    private void Start()
+    private int currentScore;
+    private int comboHits;
+    private float comboDeadline;
+
+    public bool IsPlaying { get; private set; }
+    public event Action GameEnded;
+
+    private void Awake()
     {
-        if (DifficultyTransfert.Instance != null)
-        {
-            // Transférer la valeur stockée dans la variable locale 'difficulty'
-            difficulty = DifficultyTransfert.Instance.difficultyLevel;
-        }
-
         lifes = lifeUI.Length;
-
         foreach (GameObject life in lifeUI)
         {
             life.SetActive(true);
         }
 
-        inCombo = false;
-        scoreToAdd = 1;
-        comboTimer = comboEndTime;
+        IsPlaying = lifes > 0;
     }
 
-    private void Update()
+    private void Start()
     {
-        if (lifes <= 0)
+        if (DifficultyTransfert.Instance != null)
         {
-            Debug.Log("Game Over");
-            SceneManager.LoadScene("MainMenu");
+            difficulty = DifficultyTransfert.Instance.difficultyLevel;
+        }
+    }
+
+    public int GetScore() => currentScore;
+
+    public void AddScore(int amount)
+    {
+        if (IsPlaying)
+        {
+            currentScore += amount;
+        }
+    }
+
+    public void GainScore()
+    {
+        if (!IsPlaying) return;
+
+        if (comboHits == 0 || Time.time >= comboDeadline)
+        {
+            comboHits = 0;
+            comboDeadline = Time.time + ComboWindow;
         }
 
-        ManageCombo();
+        comboHits++;
+        // The second hit also doubles the point already awarded for the first.
+        AddScore(comboHits == 1 ? 1 : comboHits == 2 ? 3 : 2);
     }
 
     public void LoseLife()
     {
-        if (lifes == 0) { return; }
+        if (!IsPlaying) return;
+
         lifes--;
         lifeUI[lifes].SetActive(false);
+        if (lifes == 0)
+        {
+            IsPlaying = false;
+            GameEnded?.Invoke();
+            StartCoroutine(ReturnToMenu());
+        }
     }
 
-    // On difficulty 0 and 1, missing a fruit doesn't lose a life
     public void FruitFall()
     {
         if (difficulty >= 2)
@@ -68,41 +85,9 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void GainScore()
+    private IEnumerator ReturnToMenu()
     {
-        if (inCombo)
-        {
-            scoreToAdd++;
-        }
-        else
-        {
-            scoreToAdd = 1;
-            inCombo = true;
-            comboTimer = comboEndTime;
-        }
-    }
-
-    private void ManageCombo()
-    {
-        if (comboTimer <= 0 && inCombo)
-        {
-            inCombo = false;
-
-            // Add score at the end of the combo
-            if(scoreToAdd == 1)
-            {
-                score++; // No combo
-            }
-            else
-            {
-                score += scoreToAdd * 2; // Combo multiplier
-            }
-            scoreUi.text = "" + score; // Update UI accordingly
-        }
-        else
-        {
-            comboTimer -= Time.deltaTime;
-            if (comboTimer <= 0) { comboTimer = 0; }
-        }
+        yield return new WaitForSecondsRealtime(FinalScoreDuration);
+        SceneManager.LoadScene("MainMenu");
     }
 }

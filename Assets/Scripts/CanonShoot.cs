@@ -15,6 +15,10 @@ public class CanonShoot : MonoBehaviour
     private readonly List<GameObject> loadedFruits = new List<GameObject>();
     private readonly List<AsyncOperationHandle<GameObject>> fruitLoadHandles = new List<AsyncOperationHandle<GameObject>>();
 
+    private bool finishedLoading;
+
+    public bool IsReady => isActiveAndEnabled && finishedLoading && loadedFruits.Count > 0 && bombs.Length > 0;
+
     private void Start()
     {
         StartCoroutine(LoadPlatformFruits());
@@ -47,11 +51,13 @@ public class CanonShoot : MonoBehaviour
                 Debug.LogError($"Could not load fruit Addressable '{fruitReference.AssetGUID}'.", this);
             }
         }
+        finishedLoading = true;
     }
 
-
-    public void Shoot()
+    public bool Shoot()
     {
+        if (!IsReady) return false;
+
         GameObject projectile;
 
         // Random fruit or bomb
@@ -70,23 +76,22 @@ public class CanonShoot : MonoBehaviour
         }
         else // Shoot Random Fruit
         {
-            if (loadedFruits.Count == 0) return;
-
             int randomFruit = Random.Range(0, loadedFruits.Count);
             projectile = ProjectilePool.Get(loadedFruits[randomFruit], shootPos.position, randomRotation);
         }
 
-        if (projectile == null) return;
+        if (projectile == null) return false;
 
         Rigidbody body = projectile.GetComponent<Rigidbody>();
         if (body == null)
         {
             Debug.LogError($"Projectile prefab {projectile.name} has no Rigidbody.", projectile);
             ProjectilePool.Return(projectile);
-            return;
+            return false;
         }
 
         body.AddForce(shootPos.up * shootForce, ForceMode.Impulse);
+        return true;
     }
 
     private void OnDestroy()

@@ -1,66 +1,104 @@
 using System.Collections;
 using UnityEngine;
 
+[DisallowMultipleComponent]
 public class CononsManager : MonoBehaviour
 {
-    // Canons
+    private const float WaveSpacing = 0.5f;
+
     [SerializeField] private CanonShoot[] canons;
 
-    private int difficulty = 0;
+    [Header("Projectile spawning")]
+    [SerializeField, Min(1)] private int maxActiveObjects = 8;
+    [SerializeField, Min(0.51f)] private float spawnInterval = 1.2f;
+    [SerializeField, Min(0.51f)] private float extremeSpawnInterval = 0.85f;
 
-    private float timer;
-    private float timeToShoot;
-    
-    void Start()
+    [Header("Projectile cleanup")]
+    [SerializeField] private Transform cleanupOrigin;
+    [SerializeField, Min(0.01f)] private float cleanupInterval = 0.3f;
+    [SerializeField] private float minHeightOffset = -3f;
+    [SerializeField, Min(0.1f)] private float maxHorizontalDistance = 12f;
+
+    private Coroutine cleanupRoutine;
+    private Coroutine spawnRoutine;
+    private GameManager gameManager;
+
+    public int CurrentActiveObjects => ProjectilePool.ActiveCount;
+
+    private void Awake()
     {
-        if (DifficultyTransfert.Instance != null)
-        {
-            // Comme dans GameManager
-            difficulty = DifficultyTransfert.Instance.difficultyLevel;
-        }
-
-        if (difficulty == 4) // faster shooting speed for extreme difficulty
-        {
-            timeToShoot = 0.85f;
-        }
-        else
-        {
-            timeToShoot = 1.2f;
-        }
-        
-        timer = timeToShoot;
+        gameManager = GetComponent<GameManager>();
     }
 
-    private void Update()
+    private void OnEnable()
     {
-        if (timer <= 0)
+        if (gameManager == null) return;
+
+        gameManager.GameEnded += StopRound;
+        Transform origin = cleanupOrigin != null ? cleanupOrigin : transform.root;
+        cleanupRoutine = StartCoroutine(ProjectilePool.CleanupLoop(
+            origin, cleanupInterval, minHeightOffset, maxHorizontalDistance));
+        spawnRoutine = StartCoroutine(SpawnLoop());
+    }
+
+    private void OnDisable()
+    {
+        if (gameManager != null)
         {
-            RandomCanonShoot();
-            timer = timeToShoot;
+            gameManager.GameEnded -= StopRound;
         }
-        else
+        StopRound();
+    }
+
+    private IEnumerator SpawnLoop()
+    {
+        // Wait for GameManager.Start to apply the selected difficulty.
+        yield return null;
+        int difficulty = gameManager.difficulty;
+        float interval = difficulty == 4 ? extremeSpawnInterval : spawnInterval;
+        bool twoProjectiles = difficulty != 0 && difficulty != 2;
+        var fullInterval = new WaitForSeconds(interval);
+        var secondShotDelay = new WaitForSeconds(WaveSpacing);
+        var remainder = new WaitForSeconds(interval - WaveSpacing);
+        WaitForSeconds nextDelay = fullInterval;
+
+        while (gameManager.IsPlaying)
         {
-            timer -= Time.deltaTime;
+            yield return nextDelay;
+            nextDelay = fullInterval;
+            if (!TryShoot() || !twoProjectiles) continue;
+
+            yield return secondShotDelay;
+            TryShoot();
+            nextDelay = remainder;
         }
     }
 
-    private void RandomCanonShoot()
+    private bool TryShoot()
     {
-        if (difficulty == 0 || difficulty == 2) // One fruit at the time for difficulties 0 and 2
+        if (!gameManager.IsPlaying || CurrentActiveObjects >= maxActiveObjects || canons.Length == 0)
+            return false;
+
+        foreach (CanonShoot canon in canons)
         {
-            canons[Random.Range(0, canons.Length)].Shoot();
+            if (canon == null || !canon.IsReady) return false;
         }
-        else  // Two fruits for gamemode 1 and 3
-        {
-            canons[Random.Range(0, canons.Length)].Shoot();
-            StartCoroutine(ShootWithDelay());
-        }
+
+        return canons[Random.Range(0, canons.Length)].Shoot();
     }
 
-    // Shoot with delay in case 2 fruits shoot at the same time from the same canon
-    private IEnumerator ShootWithDelay()
+    private void StopRound()
     {
-        yield return new WaitForSeconds(0.5f);
-        canons[Random.Range(0, canons.Length)].Shoot();
+        if (spawnRoutine != null)
+        {
+            StopCoroutine(spawnRoutine);
+            spawnRoutine = null;
+        }
+        if (cleanupRoutine != null)
+        {
+            StopCoroutine(cleanupRoutine);
+            cleanupRoutine = null;
+            ProjectilePool.ReturnAll();
+        }
     }
 }

@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7743181661240818385}
   - component: {fileID: 554908620443511682}
   - component: {fileID: 402998928990050933}
+  - component: {fileID: 6149653811519202713}
   m_Layer: 0
   m_Name: JuiceFx
   m_TagString: Untagged
@@ -50,7 +51,7 @@ ParticleSystem:
   emitterVelocityMode: 1
   looping: 0
   prewarm: 0
-  playOnAwake: 1
+  playOnAwake: 0
   useUnscaledTime: 0
   autoRandomSeed: 1
   startDelay:
@@ -4892,3 +4893,16 @@ ParticleSystemRenderer:
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
   m_MaskInteraction: 0
+--- !u!114 &6149653811519202713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2312393614409040804}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6ae39c6eebe4ea46b99b3257e83776f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  lifetime: 1.05

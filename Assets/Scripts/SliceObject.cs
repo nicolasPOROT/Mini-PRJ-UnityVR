@@ -47,20 +47,20 @@ public class SliceObject : MonoBehaviour
 
     public void Slice(GameObject target)
     {
+        if (!target.TryGetComponent(out SliceableObject sliceableObject) || !sliceableObject.isActiveAndEnabled)
+            return;
+
         Vector3 velocity = velocityEstimator.GetVelocityEstimate();
         Vector3 planeNormal = Vector3.Cross(endSlicePoint.position - startSlicePoint.position, velocity);
         planeNormal.Normalize();
 
         SlicedHull hull = target.Slice(endSlicePoint.position, planeNormal);
-        if(hull != null)
+        if (hull != null && sliceableObject.TryResolve())
         {
             GameObject upperHull = hull.CreateUpperHull(target, crossSectionMaterial);
 
             GameObject lowerHull = hull.CreateLowerHull(target, crossSectionMaterial);
 
-
-            // Slice logic
-            SliceableObject sliceableObject = target.GetComponent<SliceableObject>();
 
             sliceableObject.IsSliced();
 

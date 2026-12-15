@@ -6,6 +6,20 @@ public abstract class SliceableObject : MonoBehaviour
     [SerializeField] private AssetReferenceGameObject pcvrSliceEffect;
     [SerializeField] private AssetReferenceGameObject questSliceEffect;
     public AudioClip sliceAudioClip;
+    private bool resolved;
+
+    protected virtual void OnEnable()
+    {
+        resolved = false;
+    }
+
+    public bool TryResolve()
+    {
+        if (resolved || !isActiveAndEnabled) return false;
+
+        resolved = true;
+        return true;
+    }
 
     public AssetReferenceGameObject GetSliceEffect()
     {
@@ -25,9 +39,16 @@ public abstract class SliceableObject : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("fruitKillZone"))
         {
-            OnMissed();
-            ProjectilePool.Return(gameObject);
+            ResolveMiss();
         }
+    }
+
+    internal void ResolveMiss()
+    {
+        if (!TryResolve()) return;
+
+        OnMissed();
+        ProjectilePool.Return(gameObject);
     }
 
     // Méthodes virtuelles à override

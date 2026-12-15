@@ -616,6 +616,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9113685269403347414}
   - component: {fileID: 2757472542774675893}
+  - component: {fileID: 6049185158045192161}
   - component: {fileID: 8327823020945188563}
   m_Layer: 0
   m_Name: GameManager
@@ -652,12 +653,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   lifes: 3
-  score: 0
   lifeUI:
   - {fileID: 5886001947520198127}
   - {fileID: 939498082101839145}
   - {fileID: 3424677920052082057}
-  scoreUi: {fileID: 5229493833442101227}
 --- !u!114 &8327823020945188563
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -676,3 +675,16 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
+--- !u!114 &6049185158045192161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6775025426343547629}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9340152e88314ecc8964eece73a2a052, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  scoreText: {fileID: 5229493833442101227}

@@ -3,14 +3,18 @@ using UnityEngine;
 public class BombBehaviour : SliceableObject
 {
     protected GameManager gm;
-    protected virtual void Start()
+    protected override void OnEnable()
     {
-        gm = FindFirstObjectByType<GameManager>();
+        base.OnEnable();
+        if (gm == null)
+        {
+            gm = FindFirstObjectByType<GameManager>();
+        }
     }
     
     public override void IsSliced()
     {
         AudioSource.PlayClipAtPoint(sliceAudioClip, transform.position); 
-        gm.LoseLife();
+        if (gm != null) gm.LoseLife();
     }
 }

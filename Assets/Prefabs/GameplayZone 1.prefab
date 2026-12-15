@@ -273,6 +273,7 @@ GameObject:
   m_Component:
   - component: {fileID: 656514164489936554}
   - component: {fileID: 7798828797968460177}
+  - component: {fileID: 6049185158045192161}
   - component: {fileID: 3226895351379442948}
   m_Layer: 0
   m_Name: GameManager
@@ -309,12 +310,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   lifes: 3
-  score: 0
   lifeUI:
   - {fileID: 695291086245059916}
   - {fileID: 1150685282546640186}
   - {fileID: 6089524316618513591}
-  scoreUi: {fileID: 8304990734015251305}
   difficulty: 0
 --- !u!114 &3226895351379442948
 MonoBehaviour:
@@ -334,6 +333,7 @@ MonoBehaviour:
   - {fileID: 8938980422034748020}
   - {fileID: 2222677527289893199}
   - {fileID: 5189870477293562907}
+  cleanupOrigin: {fileID: 4619026503686799832}
 --- !u!1 &695291086245059916
 GameObject:
   m_ObjectHideFlags: 0
@@ -2334,3 +2334,16 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6451105595065102460, guid: 62c37e0d1a7eae54f9323f5b4e178ac0, type: 3}
   m_PrefabInstance: {fileID: 5880426922165110353}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &6049185158045192161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 478169685682254773}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9340152e88314ecc8964eece73a2a052, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  scoreText: {fileID: 8304990734015251305}
